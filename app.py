@@ -11,7 +11,7 @@ from typing import Optional
 
 from core.llm_client import LLMClient
 from core.tool_loader import ToolLoader
-from core.conversation import Conversation
+from core.conversation import Conversation, DATA_DIR
 from agent import Agent
 from core import config
 
@@ -107,7 +107,7 @@ class ChatCLI(cmd.Cmd):
         if not re.fullmatch(r"[A-Za-z0-9_-]+", conv_id):
             print("❌ 对话 ID 不合法")
             return
-        filepath = os.path.join(Conversation.DATA_DIR, f"{conv_id}.json")
+        filepath = os.path.join(DATA_DIR, f"{conv_id}.json")
         if not os.path.exists(filepath):
             print(f"❌ 对话 {conv_id} 不存在")
             return
