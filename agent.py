@@ -52,20 +52,25 @@ class Agent:
                 else:
                     conversation.messages.append(msg.to_dict())
 
-                # 执行每个工具
+                # 执行每个工具。同一条 assistant 消息里的每个 tool_call 都必须
+                # 有一条对应的 tool 消息，否则后续请求会被 OpenAI 兼容端点拒绝；
+                # 因此遇到 stop 也不能直接 return，要先把本批调用逐条收尾。
+                stop_reason = None
                 for tc in msg.tool_calls:
                     tool_name = tc.function.name
 
-                    # 如果是 stop 工具 → 任务完成，结束循环
+                    # 如果是 stop 工具 → 记录完成原因，后续调用不再执行但要补结果
                     if tool_name == self.stop_tool_name:
                         try:
                             args = json.loads(tc.function.arguments)
                         except (json.JSONDecodeError, ValueError):
                             args = {}
-                        final_reason = args.get("reason", "任务已完成")
-                        # 将 stop 工具结果也加入历史（便于记录）
-                        conversation.add_tool_result(tc.id, f"任务完成: {final_reason}")
-                        return f"✅ 任务已按计划完成: {final_reason}"
+                        stop_reason = args.get("reason", "任务已完成")
+                        conversation.add_tool_result(tc.id, f"任务完成: {stop_reason}")
+                        continue
+                    if stop_reason is not None:
+                        conversation.add_tool_result(tc.id, "任务已结束，该工具调用未执行")
+                        continue
 
                     # 执行其他工具
                     try:
@@ -77,6 +82,10 @@ class Agent:
                     print(f"🔧 调用工具: {tool_name}({args})")
                     result = self.tools.execute(tool_name, args)
                     conversation.add_tool_result(tc.id, result)
+
+                # 本批 tool_calls 已全部有结果，stop 到此结束
+                if stop_reason is not None:
+                    return f"✅ 任务已按计划完成: {stop_reason}"
 
                 # 更新 messages 继续循环
                 messages = conversation.to_openai_format()
