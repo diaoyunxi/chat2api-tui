@@ -75,7 +75,9 @@ class LLMClient:
             raise ValueError("API Key 未配置，请在 config.yml 中设置 api_key")
         self.client = OpenAI(
             base_url=self.base_url,
-            api_key=self.api_key
+            api_key=self.api_key,
+            timeout=config.get("timeout", 60),
+            max_retries=config.get("max_retries", 3),
         )
 
     def chat_completion(self, messages: List[Dict], model: str | None = None,
