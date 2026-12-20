@@ -6,6 +6,7 @@ Chat2API 命令行客户端（简化版）
 """
 import os
 import cmd
+import re
 from typing import Optional
 
 from core.llm_client import LLMClient
@@ -100,14 +101,19 @@ class ChatCLI(cmd.Cmd):
             for f in files:
                 print(f"  {f.replace('.json', '')}")
             return
-        # 加载指定ID
-        filepath = f"data/conversations/{arg}.json"
+        # 加载指定ID：会话文件名只允许安全字符，避免 "../" 拼出会话目录之外的
+        # 路径被 Conversation.load() 读取并回显内容。
+        conv_id = arg.strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", conv_id):
+            print("❌ 对话 ID 不合法")
+            return
+        filepath = os.path.join(Conversation.DATA_DIR, f"{conv_id}.json")
         if not os.path.exists(filepath):
-            print(f"❌ 对话 {arg} 不存在")
+            print(f"❌ 对话 {conv_id} 不存在")
             return
         self.conv = Conversation.load(filepath)
         self.current_image_path = None
-        print(f"✅ 已加载对话: {arg}")
+        print(f"✅ 已加载对话: {conv_id}")
         self.show_history()
 
     def do_system(self, arg):
