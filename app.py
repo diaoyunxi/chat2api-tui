@@ -69,8 +69,17 @@ class ChatCLI(cmd.Cmd):
         # 调用智能体，传入当前模型
         try:
             print("🤖 AI: ", end="", flush=True)
-            response = self.agent.run(self.conv, model=self.model)
-            print(response)
+            response = self.agent.run(
+                self.conv,
+                model=self.model,
+                stream=self.use_stream,
+                on_delta=lambda s: print(s, end="", flush=True),
+            )
+            # 流式模式下文本已随增量输出，避免重复打印整段回复
+            if self.use_stream:
+                print()
+            else:
+                print(response)
         except Exception as e:
             print(f"\n❌ 错误: {str(e)}")
 
