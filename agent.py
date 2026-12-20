@@ -17,7 +17,8 @@ class Agent:
         self.max_iterations = config.get("max_iterations", 20)
         self.stop_tool_name = "stop"  # 标记任务完成的工具名
 
-    def run(self, conversation: Conversation, model: str | None = None) -> str:
+    def run(self, conversation: Conversation, model: str | None = None,
+            stream: bool = False, on_delta=None) -> str:
         """
         智能体主循环：只有调用 stop 工具才结束，否则强制继续
         """
@@ -32,7 +33,9 @@ class Agent:
             response = self.llm.chat_completion(
                 messages,
                 model=model,
-                tools=tools_with_stop if tools_with_stop else None
+                tools=tools_with_stop if tools_with_stop else None,
+                stream=stream,
+                on_delta=on_delta,
             )
             choice = response.choices[0]
             msg = choice.message
