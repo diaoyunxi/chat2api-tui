@@ -49,7 +49,7 @@ class TestLoadConversationId(unittest.TestCase):
         ):
             self.cli.do_load("20261220_120000_123456")
         load.assert_called_once_with(
-            os.path.join(app.Conversation.DATA_DIR, "20261220_120000_123456.json")
+            os.path.join(app.DATA_DIR, "20261220_120000_123456.json")
         )
 
 
