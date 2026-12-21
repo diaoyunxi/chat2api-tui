@@ -11,18 +11,22 @@ import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 _llm_stub = types.ModuleType("core.llm_client")
 _llm_stub.LLMClient = object
-sys.modules["core.llm_client"] = _llm_stub
 _config_stub = types.ModuleType("core.config")
 _config_stub.get = lambda key, default=None: 5 if key == "max_iterations" else default
-sys.modules["core.config"] = _config_stub
 
-from agent import Agent  # noqa: E402
+# 只在导入 agent 时临时替换依赖。若把 stub 长期留在 sys.modules 里，
+# unittest discover 导入其它用例时拿到的是这些残缺模块（缺少
+# _aggregate_stream、DEFAULT_CONFIG 等），整个套件无法运行。
+with mock.patch.dict(sys.modules, {"core.llm_client": _llm_stub, "core.config": _config_stub}):
+    from agent import Agent  # noqa: E402
+
 from core.conversation import Conversation  # noqa: E402
 
 
@@ -38,7 +42,7 @@ class _LLM:
         self.tool_calls = tool_calls
         self.calls = 0
 
-    def chat_completion(self, messages, model=None, tools=None):
+    def chat_completion(self, messages, model=None, tools=None, stream=False, on_delta=None):
         self.calls += 1
         calls = self.tool_calls if self.calls == 1 else None
         dumped_calls = [
