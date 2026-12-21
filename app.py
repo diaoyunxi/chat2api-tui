@@ -50,6 +50,21 @@ class ChatCLI(cmd.Cmd):
             "你的回答应基于工具返回的真实数据。"
         )
 
+    def parseline(self, line: str):
+        """支持文档中的 `/` 前缀命令。
+
+        cmd.Cmd 默认把 '/' 当成普通字符：解析 '/new' 得到空命令名和参数
+        '/new'，最终走 default() 把整行当作聊天消息发给模型。这里仅当 '/'
+        后面确实是已实现的命令时才剥离前缀，其余输入保持原样。
+        """
+        stripped = line.strip()
+        if stripped.startswith("/"):
+            candidate = stripped[1:].lstrip()
+            name = candidate.split(maxsplit=1)[0] if candidate else ""
+            if name and hasattr(self, "do_" + name):
+                return super().parseline(candidate)
+        return super().parseline(line)
+
     # ---------- 核心交互 ----------
     def default(self, line: str):
         """非命令输入均视为发送消息"""
