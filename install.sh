@@ -201,9 +201,9 @@ deploy_chat2api() {
     print_success "Chat2API 构建完成"
 
     # 创建启动脚本
-    cat > "$INSTALL_DIR/start-chat2api.sh" << 'EOF'
+    cat > "$INSTALL_DIR/start-chat2api.sh" << EOF
 #!/bin/bash
-cd "$1"
+cd "$CHAT2API_DIR"
 npx electron-vite dev 2>&1
 EOF
     chmod +x "$INSTALL_DIR/start-chat2api.sh"
@@ -244,9 +244,9 @@ deploy_client() {
     print_success "客户端部署完成"
 
     # 创建启动脚本
-    cat > "$INSTALL_DIR/start-client.sh" << 'EOF'
+    cat > "$INSTALL_DIR/start-client.sh" << EOF
 #!/bin/bash
-cd "$1"
+cd "$CLIENT_DIR"
 source venv/bin/activate
 python app.py
 EOF
