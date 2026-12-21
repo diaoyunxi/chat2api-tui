@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # core/llm_client.py
 import base64
+import mimetypes
 from openai import OpenAI
 from types import SimpleNamespace
 from typing import Callable, List, Dict, Optional
@@ -94,14 +95,30 @@ class LLMClient:
             return response
         return _aggregate_stream(response, on_delta)
 
-    # build_multimodal_message 保持不变
     @staticmethod
     def build_multimodal_message(text: str, image_path: str | None = None, image_url: str | None = None) -> Dict:
         content = [{"type": "text", "text": text}]
         if image_path:
             with open(image_path, "rb") as f:
-                b64 = base64.b64encode(f.read()).decode("utf-8")
-            content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+                raw = f.read()
+            b64 = base64.b64encode(raw).decode("utf-8")
+            content.append({"type": "image_url", "image_url": {"url": f"data:{_image_mime(image_path, raw)};base64,{b64}"}})
         elif image_url:
             content.append({"type": "image_url", "image_url": {"url": image_url}})
         return {"role": "user", "content": content}
+
+
+def _image_mime(path: str, data: bytes) -> str:
+    """按文件头识别常见图片格式，扩展名兜底，避免把所有图片都声明成 PNG。"""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.startswith(b"BM"):
+        return "image/bmp"
+    guessed = mimetypes.guess_type(path)[0] if path else None
+    return guessed if guessed and guessed.startswith("image/") else "image/png"
